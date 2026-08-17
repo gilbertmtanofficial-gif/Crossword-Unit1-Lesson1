@@ -1,0 +1,737 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computing Crossword</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: #172033;
+  background: #eef3f8;
+}
+
+header {
+  padding: 18px;
+  text-align: center;
+  color: white;
+  background: #173b67;
+}
+
+h1 { margin: 0 0 6px; }
+header p { margin: 0; }
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(420px, 620px) minmax(300px, 1fr);
+  gap: 24px;
+  max-width: 1250px;
+  margin: 24px auto;
+  padding: 0 20px;
+}
+
+.panel {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 3px 14px #0002;
+}
+
+#grid {
+  display: grid;
+  grid-template-columns: repeat(31, 1fr);
+  width: min(90vw, 600px);
+  aspect-ratio: 1;
+  margin: auto;
+  border: 2px solid #172033;
+  background: #172033;
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #9aa6b2;
+  background: white;
+  cursor: pointer;
+}
+
+.cell.block {
+  background: #172033;
+  border-color: #172033;
+  cursor: default;
+}
+.clue {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #172033;
+  text-align: left;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.cell.selected {
+  background: #ffd966;
+}
+
+.cell.related {
+  background: #fff1b8;
+}
+
+.cell input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: clamp(10px, 2vw, 22px);
+  font-weight: bold;
+  color: #172033;
+}
+
+.number {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  z-index: 2;
+  font-size: clamp(6px, .8vw, 10px);
+  font-weight: bold;
+  pointer-events: none;
+}
+
+h2 {
+  margin-top: 0;
+  color: #173b67;
+}
+
+.clues {
+  max-height: 650px;
+  overflow-y: auto;
+}
+
+.clue-section h3 {
+  margin: 18px 0 8px;
+  color: #173b67;
+}
+
+.clue {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px;
+.clue:visited,
+.clue:focus,
+.clue:active {
+  color: #172033;  border: 0;
+  border-radius: 5px;
+  background: #f1f5f9;
+  text-align: left;
+  cursor: pointer;
+}
+
+.clue:hover,
+.clue.active {
+  background: #cfe5ff;
+}
+
+.controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px #0002;
+}
+
+button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: #2463a6;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover { background: #174879; }
+button:disabled { background: #9aa6b2; cursor: not-allowed; }
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+}
+
+#status {
+  min-height: 24px;
+  margin-top: 14px;
+  text-align: center;
+  font-weight: bold;
+}
+
+@media (max-width: 850px) {
+  .app { grid-template-columns: 1fr; }
+  .controls { grid-column: auto; }
+}
+</style>
+
+<style id="student-version-style">
+/* Student version: hide teacher-only controls */
+.teacher-only,
+.teacher-controls,
+#teacherMode,
+#teacher-mode,
+#revealWord,
+#reveal-word,
+#revealAll,
+#reveal-all,
+button[data-teacher-only] {
+  display: none !important;
+}
+</style>
+
+</head>
+
+<body>
+<header>
+  <h1>Computing Crossword</h1>
+  <p>Read the definitions and enter the correct computing terms.</p>
+</header>
+
+<main class="app">
+  <section class="panel">
+    <h2>Crossword Grid</h2>
+    <div id="grid"></div>
+    <div id="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Definitions</h2>
+    <div class="clues">
+      <div class="clue-section">
+        <h3>Across</h3>
+        <div id="across"></div>
+      </div>
+      <div class="clue-section">
+        <h3>Down</h3>
+        <div id="down"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button id="check">Check Answers</button>
+    <button id="clear">Clear Answers</button>
+    <button id="revealWord" disabled>Reveal Word</button>
+    <button id="revealAll" disabled>Reveal All</button>
+    <button id="reset">Reset Game</button>
+    <label>
+      <input type="checkbox" id="teacher">
+      Teacher mode
+    </label>
+  </section>
+</main>
+
+<script>
+const SIZE = 31;
+
+const entries = [
+  ["CHATBOT", "A computer program that can communicate with people."],
+  ["FLOWCHART", "A diagram that shows the steps in a process."],
+  ["RULEBASEDCHATBOT", "A chatbot that follows a fixed set of programmed rules."],
+  ["EVOLVING", "Changing and developing over time."],
+  ["ARTIFICIALINTELLIGENCE", "Computer systems designed to perform tasks requiring human-like intelligence."],
+  ["INTEGER", "A whole number with no decimal or fractional part."],
+  ["REAL", "A number that may include a decimal value."],
+  ["FLOAT", "A number stored with a decimal point."],
+  ["CONCATENATION", "Joining pieces of text together."],
+  ["CAST", "Changing a value from one data type to another."],
+  ["PSEUDOCODE", "A plain-language description of an algorithm."],
+  ["MACHINELEARNING", "Computers learning patterns from data."],
+  ["DATATYPE", "The kind or category of data stored by a program."],
+  ["PROGRAM", "A set of instructions for a computer."],
+  ["ALGORITHM", "A precise sequence of steps used to solve a problem."],
+  ["STRING", "A sequence of text characters."],
+  ["CHARACTER", "A single letter, number, symbol, or space."],
+  ["NAMINGCONVENTION", "An agreed way of naming variables and other items."],
+  ["CAMELCASE", "A naming style such as studentName."],
+  ["SNAKECASE", "A naming style such as student_name."],
+  ["TESTPLAN", "A document describing how software will be tested."]
+];
+
+let board, placed, selected = null, direction = "across";
+
+function emptyBoard() {
+  return Array.from({length: SIZE}, () =>
+    Array.from({length: SIZE}, () => null)
+  );
+}
+
+function canPlace(word, row, col, dir, requireCross = false) {
+  let crosses = 0;
+
+  for (let i = 0; i < word.length; i++) {
+    const r = row + (dir === "down" ? i : 0);
+    const c = col + (dir === "across" ? i : 0);
+
+    if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
+
+    const existing = board[r][c];
+
+    if (existing && existing.letter !== word[i]) return false;
+    if (existing) crosses++;
+
+    const neighbours = dir === "across"
+      ? [[r - 1, c], [r + 1, c]]
+      : [[r, c - 1], [r, c + 1]];
+
+    for (const [nr, nc] of neighbours) {
+      if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
+        if (board[nr][nc] && !existing) return false;
+      }
+    }
+  }
+
+  const before = dir === "across"
+    ? [row, col - 1]
+    : [row - 1, col];
+
+  const after = dir === "across"
+    ? [row, col + word.length]
+    : [row + word.length, col];
+
+  for (const [r, c] of [before, after]) {
+    if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r][c]) {
+      return false;
+    }
+  }
+
+  return !requireCross || crosses > 0;
+}
+
+function putWord(item, row, col, dir) {
+  const [word, clue, index] = item;
+
+  for (let i = 0; i < word.length; i++) {
+    const r = row + (dir === "down" ? i : 0);
+    const c = col + (dir === "across" ? i : 0);
+
+    if (!board[r][c]) board[r][c] = { letter: word[i], words: [] };
+    board[r][c].words.push(index);
+  }
+
+  placed.push({ word, clue, index, row, col, dir });
+}
+
+function findCandidates(word) {
+  const candidates = [];
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      for (const dir of ["across", "down"]) {
+        if (canPlace(word, r, c, dir, true)) {
+          let crosses = 0;
+
+          for (let i = 0; i < word.length; i++) {
+            const rr = r + (dir === "down" ? i : 0);
+            const cc = c + (dir === "across" ? i : 0);
+            if (board[rr][cc]) crosses++;
+          }
+
+          candidates.push({r, c, dir, crosses});
+        }
+      }
+    }
+  }
+
+  return candidates.sort((a, b) => b.crosses - a.crosses);
+}
+
+function buildPuzzle() {
+  board = emptyBoard();
+  placed = [];
+
+  const ordered = entries
+    .map((x, i) => [...x, i])
+    .sort((a, b) => b[0].length - a[0].length);
+
+  const first = ordered[0];
+  putWord(first, Math.floor(SIZE / 2), Math.floor((SIZE - first[0].length) / 2), "across");
+
+  for (const item of ordered.slice(1)) {
+    const candidates = findCandidates(item[0]);
+
+    if (candidates.length) {
+      const p = candidates[0];
+      putWord(item, p.r, p.c, p.dir);
+    } else {
+      // Safe fallback: place an additional word in an unused central area.
+      for (let r = 1; r < SIZE - item[0].length - 1; r++) {
+        if (canPlace(item[0], r, 1, "down", false)) {
+          putWord(item, r, 1, "down");
+          break;
+        }
+      }
+    }
+  }
+
+  numberPuzzle();
+}
+
+function numberPuzzle() {
+  const starts = new Map();
+  let number = 0;
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = board[r][c];
+      if (!cell) continue;
+
+      const startsAcross =
+        (c === 0 || !board[r][c - 1]) &&
+        c + 1 < SIZE && board[r][c + 1];
+
+      const startsDown =
+        (r === 0 || !board[r - 1][c]) &&
+        r + 1 < SIZE && board[r + 1][c];
+
+      if (startsAcross || startsDown) {
+        number++;
+        starts.set(`${r},${c}`, number);
+      }
+    }
+  }
+
+  for (const p of placed) {
+    p.number = starts.get(`${p.row},${p.col}`);
+  }
+}
+
+function buildGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement("div");
+      const data = board[r][c];
+      cell.className = data ? "cell" : "cell block";
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+
+      if (data) {
+        const number = getNumber(r, c);
+
+        if (number) {
+          const n = document.createElement("span");
+          n.className = "number";
+          n.textContent = number;
+          cell.appendChild(n);
+        }
+
+        const input = document.createElement("input");
+        input.maxLength = 1;
+        input.autocomplete = "off";
+        input.dataset.row = r;
+        input.dataset.col = c;
+
+        input.addEventListener("focus", () => selectCell(r, c));
+        input.addEventListener("click", () => {
+          if (selected && selected.r === r && selected.c === c) {
+            direction = direction === "across" ? "down" : "across";
+          }
+          selectCell(r, c);
+        });
+
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/[^a-z]/gi, "").toUpperCase();
+          moveNext(r, c);
+        });
+
+        input.addEventListener("keydown", e => {
+          if (e.key === "ArrowRight") { direction = "across"; moveTo(r, c + 1); }
+          if (e.key === "ArrowLeft")  { direction = "across"; moveTo(r, c - 1); }
+          if (e.key === "ArrowDown")  { direction = "down"; moveTo(r + 1, c); }
+          if (e.key === "ArrowUp")    { direction = "down"; moveTo(r - 1, c); }
+          if (e.key === "Backspace" && !input.value) movePrevious(r, c);
+        });
+
+        cell.appendChild(input);
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function getNumber(r, c) {
+  let number = 0;
+
+  for (const p of placed) {
+    if (p.row === r && p.col === c) {
+      if (!number || p.number < number) number = p.number;
+    }
+  }
+
+  return number;
+}
+
+function buildClues() {
+  for (const type of ["across", "down"]) {
+    const box = document.getElementById(type);
+    box.innerHTML = "";
+
+    placed
+      .filter(p => p.dir === type)
+      .sort((a, b) => a.number - b.number)
+      .forEach(p => {
+        const button = document.createElement("button");
+        button.className = "clue";
+        button.dataset.index = p.index;
+        button.textContent = `${p.number}. ${p.clue} (${p.word.length} letters)`;
+        button.onclick = () => selectWord(p);
+        box.appendChild(button);
+      });
+  }
+}
+
+function selectWord(p) {
+  selected = {r: p.row, c: p.col, word: p};
+  direction = p.dir;
+  refreshHighlights();
+  focusAt(p.row, p.col);
+}
+
+function selectCell(r, c) {
+  const data = board[r][c];
+  if (!data) return;
+
+  let p = placed.find(x =>
+    x.dir === direction &&
+    x.row <= r &&
+    x.col <= c &&
+    (x.dir === "across"
+      ? x.row === r && c < x.col + x.word.length
+      : x.col === c && r < x.row + x.word.length)
+  );
+
+  if (!p) p = placed.find(x => data.words.includes(x.index));
+  selected = {r, c, word: p};
+  refreshHighlights();
+}
+
+function refreshHighlights() {
+  document.querySelectorAll(".cell").forEach(x =>
+    x.classList.remove("selected", "related")
+  );
+
+  if (!selected) return;
+
+  const p = selected.word;
+
+  if (p) {
+    for (let i = 0; i < p.word.length; i++) {
+      const r = p.row + (p.dir === "down" ? i : 0);
+      const c = p.col + (p.dir === "across" ? i : 0);
+      const cell = document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+      if (cell) cell.classList.add("related");
+    }
+
+    const chosen = document.querySelector(
+      `.cell[data-row="${selected.r}"][data-col="${selected.c}"]`
+    );
+    if (chosen) chosen.classList.add("selected");
+
+    document.querySelectorAll(".clue").forEach(x =>
+      x.classList.toggle("active", Number(x.dataset.index) === p.index)
+    );
+  }
+}
+
+function focusAt(r, c) {
+  const input = document.querySelector(
+    `input[data-row="${r}"][data-col="${c}"]`
+  );
+  if (input) input.focus();
+}
+
+function moveTo(r, c) {
+  if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r][c]) {
+    selected = {r, c, word: selected ? selected.word : null};
+    focusAt(r, c);
+    refreshHighlights();
+  }
+}
+
+function moveNext(r, c) {
+  if (direction === "across") moveTo(r, c + 1);
+  else moveTo(r + 1, c);
+}
+
+function movePrevious(r, c) {
+  if (direction === "across") moveTo(r, c - 1);
+  else moveTo(r - 1, c);
+}
+
+function inputsForWord(p) {
+  const result = [];
+
+  for (let i = 0; i < p.word.length; i++) {
+    const r = p.row + (p.dir === "down" ? i : 0);
+    const c = p.col + (p.dir === "across" ? i : 0);
+    result.push(document.querySelector(
+      `input[data-row="${r}"][data-col="${c}"]`
+    ));
+  }
+
+  return result;
+}
+
+function teacherOnly(action) {
+  if (!document.getElementById("teacher").checked) {
+    setStatus("Enable Teacher mode first.");
+    return;
+  }
+  action();
+}
+
+function setStatus(message, good = false) {
+  const status = document.getElementById("status");
+  status.textContent = message;
+  status.style.color = good ? "#16803c" : "#b3261e";
+}
+
+document.getElementById("check").onclick = () => {
+  let correct = 0;
+  let total = 0;
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (board[r][c]) {
+        total++;
+        const input = document.querySelector(
+          `input[data-row="${r}"][data-col="${c}"]`
+        );
+        if (input && input.value === board[r][c].letter) correct++;
+      }
+    }
+  }
+
+  setStatus(`${correct} of ${total} letters are correct.`, correct === total);
+};
+
+document.getElementById("clear").onclick = () => {
+  document.querySelectorAll("input").forEach(input => input.value = "");
+  setStatus("Answers cleared.", true);
+};
+
+document.getElementById("revealWord").onclick = () => {
+  teacherOnly(() => {
+    if (!selected || !selected.word) {
+      setStatus("Select a clue or crossword word first.");
+      return;
+    }
+
+    const p = selected.word;
+    inputsForWord(p).forEach((input, i) => {
+      if (input) input.value = p.word[i];
+    });
+
+    setStatus("The selected word has been revealed.", true);
+  });
+};
+
+document.getElementById("revealAll").onclick = () => {
+  teacherOnly(() => {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c]) {
+          const input = document.querySelector(
+            `input[data-row="${r}"][data-col="${c}"]`
+          );
+          if (input) input.value = board[r][c].letter;
+        }
+      }
+    }
+
+    setStatus("The complete crossword has been revealed.", true);
+  });
+};
+
+document.getElementById("reset").onclick = () => {
+  document.querySelectorAll("input").forEach(input => input.value = "");
+  selected = null;
+  setStatus("Game reset.", true);
+};
+
+document.getElementById("teacher").onchange = e => {
+  const enabled = e.target.checked;
+  document.getElementById("revealWord").disabled = !enabled;
+  document.getElementById("revealAll").disabled = !enabled;
+  setStatus(enabled ? "Teacher mode enabled." : "Teacher mode disabled.", true);
+};
+
+buildPuzzle();
+buildGrid();
+buildClues();
+</script>
+
+<script id="student-version-script">
+/*
+  Student version:
+  Hide teacher controls by their visible labels while preserving
+  all crossword initialization and answer-checking code.
+*/
+document.addEventListener("DOMContentLoaded", function () {
+  const hiddenLabels = [
+    "teacher mode",
+    "reveal word",
+    "reveal all",
+    "reveal letter",
+    "show answer",
+    "answer key"
+  ];
+
+  document.querySelectorAll("button, label, input, fieldset, section, div").forEach(function (element) {
+    const text = (element.textContent || "").trim().toLowerCase();
+    const aria = (element.getAttribute("aria-label") || "").toLowerCase();
+    const id = (element.id || "").toLowerCase();
+
+    const shouldHide = hiddenLabels.some(function (label) {
+      return text === label ||
+             text.includes(label) ||
+             aria.includes(label) ||
+             id.includes(label.replaceAll(" ", ""));
+    });
+
+    if (shouldHide) {
+      element.style.display = "none";
+    }
+  });
+
+  document.body.classList.add("student-version");
+});
+</script>
+
+</body>
+</html>
+
+
